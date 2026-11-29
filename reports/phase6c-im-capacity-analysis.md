@@ -555,3 +555,15 @@ Phase 8E：客户端 c005d06 增加读取/心跳写错误分类和可选错峰�
 证据：[悟空10万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46270237775/job/141369303263) artifact 15315406379；[JuggleIM 10万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46270291509/job/141369477395) artifact 15314067900（online-verification.json 明确通过）；[OpenIM 8万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46270312829/job/141369547171) artifact 15314465080；[OpenIM 10万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46270312829/job/141369546874) artifact 15313769323。
 
 结论：三家均已通过单节点/单进程10万对应短时条件。JuggleIM双bridge同一服务容器，不是双节点；TCP established独立采样不等同每会话心跳/逐消息唯一证明。JuggleIM 10万接收P99 905.11ms（6万26.45ms）提示尾延迟值得调查，不能据不同Runner断定单一根因。OpenIM 批次10通过，原批次25失败，支持建连压力假设但不证明因果；REST推送非原生发送ACK。悟空仅低流量抽样，无完整延迟分布；不能直接对三家排名。共享Runner、不同协议/数据库/负载、短时窗口，不是生产SLA或容量上限。GlobalChat尚未参与，正式产品未改动。
+
+
+### 23.1 Phase 8J 单节点10万一小时（已提交，未验收）
+
+- 悟空 4f4602e：双驱动各5万，3600秒采样稳定窗口，两个驱动各有实际流量且无新增收发错误。
+- JuggleIM 623fdbb：双bridge保持100000 TCP established，3600秒测量，至少180次样本且相邻采样间隔不大于20秒；保留真实鉴权、40条/s及原ACK/回调断言。
+- OpenIM 32b668f / ea4c70c：三源IP/批次10，3600秒实际REST发布及唯一实时接收测量，保留原45秒读超时及零掉线、零重复断言。
+- 各产品保持既有负载模式，并非等吞吐/等资源严格性能对照；一小时未通过不得宣称通过。下一阶段再统一消息负载、资源采集、全量历史和故障验收，24h/168h及跨主机HA仍未完成。
+
+- [Phase 8J OpenIM single-process 100k one-hour soak](https://github.com/trade3403/-globalchat-im-research/actions/runs/46277238881)：查询时 queued。
+- [Phase 8J JuggleIM single-node 100k one-hour soak](https://github.com/trade3403/-globalchat-im-research/actions/runs/46277234608)：查询时 queued。
+- [Phase 8J WuKongIM single-node 100k one-hour soak](https://github.com/trade3403/-globalchat-im-research/actions/runs/46277229670)：查询时 queued。
