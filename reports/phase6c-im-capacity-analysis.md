@@ -383,3 +383,21 @@ GitHub Actions 两组运行均已完成，总体 failure，悟空 IM 子任务 s
 - [Phase 8C OpenIM authenticated 30k connections](https://github.com/trade3403/-globalchat-im-research/actions/runs/46231539761)：查询时 in_progress。
 - [Phase 8C JuggleIM isolated bridge 50k](https://github.com/trade3403/-globalchat-im-research/actions/runs/46231536291)：查询时 in_progress。
 - [Phase 8C WuKongIM single-node 30k](https://github.com/trade3403/-globalchat-im-research/actions/runs/46231532259)：查询时 in_progress。
+
+
+## 17. Phase 8C 实测结果（2026-11-29）
+
+五项工作流均 completed/success，以下复核实际 job 日志。
+
+| 产品/拓扑 | 目标 | 实测 |
+|---|---:|---|
+| WuKongIM 单节点单副本 | 30000 | 连续7次 active=30000，06:24:19–06:25:32 UTC，约72秒，原流量/鉴权及无新增收发错误断言通过 |
+| JuggleIM 社区单节点 | 50000 | 50000/50000 成功建连，连接 P95 28.66ms；2398 ACK成功/0失败、2398投递回调，39.97/s；ACK P95/P99=3.70/7.48ms，接收 P95/P99=7.93/14.84ms |
+| OpenIM 单进程 | 30000 | 最小采样在线30000，2400 REST成功/2400唯一目标实时推送，0重复/失败/意外断开；连接P95=25.015ms、REST到推送P99=114.298ms、Pong 268841 |
+| OpenIM 三 standalone 实例 | 1000 | 在线分布334/333/333，2400 REST成功/2400唯一目标实时推送，0重复/失败/意外断开；连接P95=26.587ms、REST到推送P99=95.985ms、Pong 8000 |
+| OpenIM 五 standalone 实例 | 50 | 五个独立 API/WS 端口启动成功，每实例10在线，2400 REST成功/2400唯一目标实时推送，0重复/失败/意外断开；连接P95=31.674ms、REST到推送P99=113.901ms、Pong 400 |
+
+- [悟空单节点3万 job](https://github.com/trade3403/-globalchat-im-research/actions/runs/46231532259/job/141248199425) artifact 15298218716：仍为短时低负载抽样验证，不是全量唯一投递或长时稳定性。
+- [JuggleIM 5万 job](https://github.com/trade3403/-globalchat-im-research/actions/runs/46231536291/job/141248211522) artifact 15298571782：桥接直连，60秒、约40条/s私聊；成功建连数与投递回调不等于独立持续在线/逐消息唯一交付验收。延迟低于此前档位，不据此推断规模与延迟因果。
+- [OpenIM 单进程3万 job](https://github.com/trade3403/-globalchat-im-research/actions/runs/46231539761/job/141248221140) artifact 15298581311；[三实例1000 job](https://github.com/trade3403/-globalchat-im-research/actions/runs/46231544237/job/141248233197) artifact 15298510800；[五实例50 job](https://github.com/trade3403/-globalchat-im-research/actions/runs/46231557900/job/141248273559) artifact 15297734454。三个场景均严格实时断言通过；无实时缺项，历史补拉未全量验证。多实例共享依赖，不是完整HA；REST发布非原生客户端ACK。
+- 当前三家不同负载和拓扑不能直接排名。GlobalChat未参加本轮，正式产品未修改。后续优先单节点5万/10万阶梯、三/五实例扩量与统一负载/长时/故障验收。
