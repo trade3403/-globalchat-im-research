@@ -6,6 +6,7 @@ import (
  "encoding/base64"
  "fmt"
  "io"
+ "net"
  "net/http"
  "net/url"
  "os"
@@ -24,6 +25,8 @@ import (
 var httpClient = &http.Client{Timeout: 15*time.Second, Transport:&http.Transport{MaxIdleConns:128,MaxIdleConnsPerHost:128}}
 var reportDir = os.Getenv("REPORTS")
 var nodes=1
+var connectBatch=100
+var staggerPing=false
 var nodeActive=make([]int,5)
 func nodeFor(id string) int {i,_:=strconv.Atoi(strings.TrimPrefix(id,"capacity"));return i%nodes}
 var connected, active, failed, dropped atomic.Int64
@@ -40,6 +43,12 @@ var duplicates int
 var latencies []float64
 
 func recordError(stage string) {mu.Lock(); errorsSeen[stage]++; mu.Unlock()}
+func ioErrorClass(e error) string {
+ if ce,ok:=e.(*websocket.CloseError);ok{return fmt.Sprintf("close_%d",ce.Code)}
+ if ne,ok:=e.(net.Error);ok&&ne.Timeout(){return "timeout"}
+ if e==io.EOF{return "eof"}
+ return "other"
+}
 func post(path string, body any, token string) (map[string]any,error) {
  b,_:=json.Marshal(body)
  node:=0
@@ -90,14 +99,20 @@ func worker(id,admin string,done <-chan struct{}, ready *sync.WaitGroup, lifetim
  c.SetPongHandler(func(string)error{pongCount.Add(1);return c.SetReadDeadline(time.Now().Add(45*time.Second))})
  stop:=make(chan struct{});defer close(stop)
  go func(){
+  if staggerPing {
+   i,_:=strconv.Atoi(strings.TrimPrefix(id,"capacity")); delay:=time.Duration((i*7919)%10000+1)*time.Millisecond
+   timer:=time.NewTimer(delay);defer timer.Stop()
+   select{case <-done:c.Close();return;case <-stop:return;case <-timer.C:}
+   if e:=c.WriteControl(websocket.PingMessage,[]byte("ci"),time.Now().Add(5*time.Second));e!=nil{recordError("ping_write_"+ioErrorClass(e));c.Close();return}
+  }
   t:=time.NewTicker(10*time.Second);defer t.Stop()
   // Close the socket on cancellation to release the read loop.
   for {select{case <-done:c.Close();return;case <-stop:return;case <-t.C:
-    if c.WriteControl(websocket.PingMessage,[]byte("ci"),time.Now().Add(5*time.Second))!=nil{c.Close();return}
+    if e:=c.WriteControl(websocket.PingMessage,[]byte("ci"),time.Now().Add(5*time.Second));e!=nil{recordError("ping_write_"+ioErrorClass(e));c.Close();return}
   }}
  }()
  for {
-  kind,b,e:=c.ReadMessage();if e!=nil{select{case <-done:default:dropped.Add(1);recordError("read_or_heartbeat")};return}
+  kind,b,e:=c.ReadMessage();if e!=nil{select{case <-done:default:dropped.Add(1);recordError("read_or_heartbeat");recordError("read_"+ioErrorClass(e))};return}
   if kind!=websocket.BinaryMessage{continue}
   var env struct{ReqIdentifier int;Data []byte}
   if json.Unmarshal(b,&env)!=nil||env.ReqIdentifier!=2001{continue}
@@ -146,6 +161,9 @@ func historyMissing(markers []string, maxSeq int) (map[string]bool,map[string]st
 func run() int {
  n,e:=strconv.Atoi(os.Getenv("TARGET"));if e!=nil||n<2{return 2}
  if raw:=os.Getenv("IM_NODES");raw!=""{nodes,e=strconv.Atoi(raw);if e!=nil||nodes<1||nodes>5||n<nodes{return 2}}
+ if raw:=os.Getenv("CONNECT_BATCH");raw!=""{connectBatch,e=strconv.Atoi(raw);if e!=nil||connectBatch<1||connectBatch>100{return 2}}
+ staggerPing=os.Getenv("STAGGER_PING")=="1"
+ fmt.Println("connection batch",connectBatch,"stagger ping",staggerPing)
  b,e:=os.ReadFile("config/share.yml");if e!=nil{return 2}
  secret:="";for _,l:=range strings.Split(string(b),"\n"){if strings.HasPrefix(l,"secret:"){secret=strings.TrimSpace(strings.TrimPrefix(l,"secret:"))}}
  admin:=""
@@ -162,7 +180,7 @@ func run() int {
   s:=snapshot();b,_:=json.Marshal(s);fmt.Println(string(b));f,e:=os.OpenFile(reportDir+"/connections.jsonl",os.O_CREATE|os.O_APPEND|os.O_WRONLY,0644);if e==nil{fmt.Fprintln(f,string(b));f.Close()}
  }}}()
  // Start in bounded batches; established sessions remain live while later batches connect.
- for i:=0;i<n;i+=100{end:=min(i+100,n);var ready sync.WaitGroup;ready.Add(end-i);for _,id:=range ids[i:end]{life.Add(1);go worker(id,admin,done,&ready,&life)};ready.Wait()}
+ for i:=0;i<n;i+=connectBatch{end:=min(i+connectBatch,n);var ready sync.WaitGroup;ready.Add(end-i);for _,id:=range ids[i:end]{life.Add(1);go worker(id,admin,done,&ready,&life)};ready.Wait()}
  // Controlled readiness-delay experiment: no messages sent or discarded during the delay.
  fmt.Println("all connection attempts finished; readiness delay 15s",active.Load())
  time.Sleep(15*time.Second)
@@ -203,7 +221,7 @@ func run() int {
  s["target"]=n;s["min_sampled_active"]=minActive;s["sent_rest_success"]=sentOK;s["sent_rest_failure"]=sentFailed;s["unique_recipient_push"]=observed;s["duplicate_push"]=cutoffDuplicates;s["history_recovered"]=historyRecovered;s["missing_from_history"]=len(missing)-historyRecovered;s["history_query_errors"]=len(historyErrors);s["late_push_count"]=late
  s["connection_p95_ms"]=percentile(latencies,.95);s["rest_to_push_p99_ms"]=percentile(delivery,.99)
  pass:=minActive==int64(n)&&failed.Load()==0&&dropped.Load()==0&&sentOK>0&&sentFailed==0&&observed==sentOK&&cutoffDuplicates==0&&pongCount.Load()>=int64(n)
- s["nodes"]=nodes;s["active_by_node"]=append([]int(nil),nodeActive[:nodes]...)
+ s["connect_batch"]=connectBatch;s["stagger_ping"]=staggerPing;s["nodes"]=nodes;s["active_by_node"]=append([]int(nil),nodeActive[:nodes]...)
  for i:=0;i<nodes;i++{expected:=(n+nodes-1-i)/nodes;if nodeActive[i]!=expected{pass=false}}
  s["passed"]=pass;mu.Unlock()
  writeJSON("result.json",s);out,_:=json.Marshal(s);fmt.Println(string(out))
