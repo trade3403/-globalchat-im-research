@@ -1,4 +1,4 @@
-name: Phase 8 OpenIM three-instance cross-node preflight
+name: Phase 8B OpenIM sequential three-instance cross-node preflight
 on:
   push:
     branches: [main]
@@ -69,6 +69,8 @@ jobs:
           export REPORTS="$(realpath ../reports)"
           docker compose up -d mongodb redis minio
           servers=()
+          monitor=''
+          trap 'if [[ -n "$monitor" ]]; then kill "$monitor" 2>/dev/null || true; fi; if (( ${#servers[@]} )); then kill "${servers[@]}" 2>/dev/null || true; fi' EXIT
           for i in $(seq 0 $((IM_NODES-1))); do
             conf="$RUNNER_TEMP/openim-config-$i"
             cp -a config "$conf"
@@ -81,19 +83,19 @@ jobs:
             grep -q "ports: \[ $ws \]" "$conf/openim-msggateway.yml"
             "$RUNNER_TEMP/openim-capacity-server" -c "$conf" > "$REPORTS/server-$i.log" 2>&1 &
             servers+=("$!")
+            # Wait for this instance to finish shared object-storage initialization
+            # before starting the next one. Do not suppress upstream startup errors.
+            for t in $(seq 1 120); do
+              kill -0 "${servers[i]}" || { grep -E '^server exit' "$REPORTS/server-$i.log" || true; exit 1; }
+              if (echo > "/dev/tcp/127.0.0.1/$ws") 2>/dev/null && (echo > "/dev/tcp/127.0.0.1/$api") 2>/dev/null; then break; fi
+              sleep 2
+            done
+            (echo > "/dev/tcp/127.0.0.1/$ws") 2>/dev/null
+            (echo > "/dev/tcp/127.0.0.1/$api") 2>/dev/null
+            echo "node $i API $api WS $ws ready"
           done
           (while true; do date -u; free -m; ss -s; ps -p "$(IFS=,; echo "${servers[*]}")" -o pid,rss,pcpu,nlwp; docker stats --no-stream --format '{{json .}}' || true; sleep 5; done) > "$REPORTS/resources.txt" 2>&1 &
           monitor=$!
-          trap 'kill "$monitor" "${servers[@]}" 2>/dev/null || true' EXIT
-          for i in $(seq 0 $((IM_NODES-1))); do
-            for t in $(seq 1 120); do
-              if (echo > "/dev/tcp/127.0.0.1/$((10001+i*10))") 2>/dev/null && (echo > "/dev/tcp/127.0.0.1/$((10002+i*10))") 2>/dev/null; then break; fi
-              kill -0 "${servers[i]}" || exit 1
-              sleep 2
-            done
-            (echo > "/dev/tcp/127.0.0.1/$((10001+i*10))") 2>/dev/null
-            (echo > "/dev/tcp/127.0.0.1/$((10002+i*10))") 2>/dev/null
-          done
           timeout --signal=TERM --kill-after=20s 25m "$RUNNER_TEMP/openim-capacity-client" | tee "$REPORTS/client.log"
           jq -e '.passed == true' "$REPORTS/result.json"
       - name: Capture diagnostics and cleanup
