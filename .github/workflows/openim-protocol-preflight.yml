@@ -1,4 +1,4 @@
-name: Phase 8I OpenIM single-process 80k multi-source and 100k smaller batch
+name: Phase 8J OpenIM single-process 100k one-hour soak
 on:
   push:
     branches: [main]
@@ -9,13 +9,12 @@ permissions:
 jobs:
   capacity:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
         include:
-          - {clients: 80000, batch: 10}
           - {clients: 100000, batch: 10}
     steps:
       - uses: actions/checkout@v4
@@ -70,6 +69,7 @@ jobs:
           CONNECT_BATCH: '${{ matrix.batch }}'
           STAGGER_PING: '0'
           SOURCE_IPS: '3'
+          MEASURE_SECONDS: '3600'
         run: |
           set -euo pipefail
           sudo prlimit --pid $$ --nofile=262144:262144
@@ -81,7 +81,7 @@ jobs:
           (while true; do date -u; free -m; ss -s; ps -p "$server" -o pid,rss,pcpu,nlwp; docker stats --no-stream --format '{{json .}}' || true; sleep 5; done) > "$REPORTS/resources.txt" 2>&1 &
           monitor=$!
           trap 'kill "$monitor" "$server" 2>/dev/null || true' EXIT
-          timeout --signal=TERM --kill-after=20s 50m "$RUNNER_TEMP/openim-capacity-client" | tee "$REPORTS/client.log"
+          timeout --signal=TERM --kill-after=20s 120m "$RUNNER_TEMP/openim-capacity-client" | tee "$REPORTS/client.log"
           jq -e '.passed == true' "$REPORTS/result.json"
       - name: Capture diagnostics and cleanup
         if: always()
