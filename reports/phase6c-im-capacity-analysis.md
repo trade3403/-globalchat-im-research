@@ -411,3 +411,25 @@ GitHub Actions 两组运行均已完成，总体 failure，悟空 IM 子任务 s
 - [Phase 8D OpenIM authenticated 50k connections](https://github.com/trade3403/-globalchat-im-research/actions/runs/46242966283)：查询时 in_progress。
 - [Phase 8D JuggleIM isolated bridge 60k](https://github.com/trade3403/-globalchat-im-research/actions/runs/46242962266)：查询时 in_progress。
 - [Phase 8D WuKongIM single-node 50k](https://github.com/trade3403/-globalchat-im-research/actions/runs/46242958603)：查询时 in_progress。
+
+
+## 18. Phase 8D 部分实测与 Phase 8E 诊断（2026-11-29）
+
+| 场景 | 实测结果 |
+|---|---|
+| OpenIM 单进程5万 | FAIL，50000累计鉴权建连、最高日志采样46500在线，8332 read_or_heartbeat 掉线，测量阶段41668在线，2400 REST成功/2400唯一实时推送，P99 117.561ms；建连P95 76.989ms |
+| OpenIM 三实例1万 | PASS，最小在线10000，分布3334/3333/3333；2400/2400唯一推送，0重复/失败/意外断开，P99 116.423ms |
+| OpenIM 五实例1000 | PASS，最小在线1000，每实例200；2400/2400唯一推送，0重复/失败/意外断开，P99 107.594ms |
+
+证据：[单进程失败 job](https://github.com/trade3403/-globalchat-im-research/actions/runs/46242966283/job/141283691848)，artifact 15302583436 已下载核对，kernel-oom.txt 空，server.log 仅清理时 signal terminated，依赖运行中；末段 RSS 约2.72GB（2717896 KiB），系统可用内存约10GB。不是 OOM/端口耗尽已证实，也不是消息丢失导致的失败。旧客户端将读取错误、心跳写失败统一归为 read_or_heartbeat，无法断定根因；发送仅覆盖前约2400用户，不能证明掉线用户的消息恢复。[三实例 job](https://github.com/trade3403/-globalchat-im-research/actions/runs/46242971701/job/141283709074) artifact 15302439159；[五实例 job](https://github.com/trade3403/-globalchat-im-research/actions/runs/46242975329/job/141283720405) artifact 15302528577。共享依赖仍非完整HA。
+
+Phase 8E：客户端 c005d06 增加读取/心跳写错误分类和可选错峰首次心跳（确定性1–10000ms）；默认连接批次100、10秒心跳、45秒读超时、5秒写超时保持不变。933ba6c 50k A/B 同原验收，baseline stagger=0 对照 stagger=1，各自独立Runner，不能直接证明因果。三实例3万（003dc5a）、五实例1万（5b63cbe）继续扩量。不修改上游服务端或放宽零掉线门槛。悟空5万、JuggleIM6万已有原运行，未完成前不重复启动。单节点10万多源压测端、悟空五节点与长时负载仍待实现。
+
+- [Phase 8E OpenIM five-instance 10k connections](https://github.com/trade3403/-globalchat-im-research/actions/runs/46243516815)：查询时 in_progress。
+- [Phase 8E OpenIM three-instance 30k connections](https://github.com/trade3403/-globalchat-im-research/actions/runs/46243513406)：查询时 in_progress。
+- [Phase 8E OpenIM 50k heartbeat A-B diagnosis](https://github.com/trade3403/-globalchat-im-research/actions/runs/46243509723)：查询时 in_progress。
+- [Phase 8D OpenIM five-instance 1000 connections](https://github.com/trade3403/-globalchat-im-research/actions/runs/46242975329)：查询时 completed / success。
+- [Phase 8D OpenIM three-instance 10k connections](https://github.com/trade3403/-globalchat-im-research/actions/runs/46242971701)：查询时 completed / success。
+- [Phase 8D OpenIM authenticated 50k connections](https://github.com/trade3403/-globalchat-im-research/actions/runs/46242966283)：查询时 completed / failure。
+- [Phase 8D JuggleIM isolated bridge 60k](https://github.com/trade3403/-globalchat-im-research/actions/runs/46242962266)：查询时 in_progress。
+- [Phase 8D WuKongIM single-node 50k](https://github.com/trade3403/-globalchat-im-research/actions/runs/46242958603)：查询时 in_progress。
