@@ -1,4 +1,4 @@
-name: Phase 8F OpenIM three-instance 50k connections
+name: Phase 8G OpenIM three-instance 50k batch25 diagnosis
 on:
   push:
     branches: [main]
@@ -62,6 +62,7 @@ jobs:
         env:
           TARGET: '${{ matrix.clients }}'
           IM_NODES: '3'
+          CONNECT_BATCH: '25'
         run: |
           set -euo pipefail
           sudo prlimit --pid $$ --nofile=262144:262144
