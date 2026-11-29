@@ -539,3 +539,19 @@ Phase 8E：客户端 c005d06 增加读取/心跳写错误分类和可选错峰�
 - [Phase 8I OpenIM single-process 80k multi-source and 100k smaller batch](https://github.com/trade3403/-globalchat-im-research/actions/runs/46270312829)：查询时 in_progress。
 - [Phase 8I JuggleIM single-node 100k dual-bridge trial](https://github.com/trade3403/-globalchat-im-research/actions/runs/46270291509)：查询时 in_progress。
 - [Phase 8I WuKongIM single-node 100k two-generator trial](https://github.com/trade3403/-globalchat-im-research/actions/runs/46270237775)：查询时 in_progress。
+
+
+## 23. Phase 8I 单节点10万实测（2026-11-29）
+
+四项 CI 均成功，已核查原始日志，三家10万产物已下载并复核 JSON。
+
+| 场景 | 结果 | 实测证据 |
+|---|---|---|
+| WuKongIM 单节点10万 | PASS | 两独立压测容器各50000，7次连续同时采样，14:32:45–14:33:57 UTC，约72秒；最终两端累计发送64/48，send_errors/recv_errors均0，reconnected_users均0；原真实鉴权和 sampled 接收模式 |
+| JuggleIM 单节点10万 | PASS | 累计100000/100000鉴权建连；60秒测量窗口独立服务端 TCP established 11次采样均100000，首末样本距窗口边界4/2秒；2394 ACK成功/0失败、2394投递回调，39.90/s；建连P95 47.47ms，ACK P95/P99 7.43/790.01ms，接收P95/P99 14.46/905.11ms |
+| OpenIM 单进程8万 | PASS | 最小采样在线80000，2337/2337唯一实时推送，零失败/重复/掉线，建连P95 4.756ms，推送P99 217.164ms |
+| OpenIM 单进程10万 | PASS | 最小采样在线100000，2251/2251唯一实时推送，零失败/重复/掉线，建连P95 8.152ms，推送P99 200.816ms，Pong1767814，三源IP/批次10 |
+
+证据：[悟空10万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46270237775/job/141369303263) artifact 15315406379；[JuggleIM 10万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46270291509/job/141369477395) artifact 15314067900（online-verification.json 明确通过）；[OpenIM 8万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46270312829/job/141369547171) artifact 15314465080；[OpenIM 10万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46270312829/job/141369546874) artifact 15313769323。
+
+结论：三家均已通过单节点/单进程10万对应短时条件。JuggleIM双bridge同一服务容器，不是双节点；TCP established独立采样不等同每会话心跳/逐消息唯一证明。JuggleIM 10万接收P99 905.11ms（6万26.45ms）提示尾延迟值得调查，不能据不同Runner断定单一根因。OpenIM 批次10通过，原批次25失败，支持建连压力假设但不证明因果；REST推送非原生发送ACK。悟空仅低流量抽样，无完整延迟分布；不能直接对三家排名。共享Runner、不同协议/数据库/负载、短时窗口，不是生产SLA或容量上限。GlobalChat尚未参与，正式产品未改动。
