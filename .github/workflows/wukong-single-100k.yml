@@ -1,4 +1,4 @@
-name: Phase 8I WuKongIM single-node 100k two-generator trial
+name: Phase 8J WuKongIM single-node 100k one-hour soak
 on:
   push:
     branches: [main]
@@ -10,13 +10,13 @@ permissions:
 jobs:
   attempt:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 240
     strategy:
       fail-fast: false
       max-parallel: 3
       matrix:
         include:
-          - {name: wukong, repo: WuKongIM/WuKongIM, rev: 21d905a328bb7141167bc6dbe20fdb65588e0420, clients: 100000, hold_seconds: 72}
+          - {name: wukong, repo: WuKongIM/WuKongIM, rev: 21d905a328bb7141167bc6dbe20fdb65588e0420, clients: 100000, hold_seconds: 3600}
 
 
     steps:
@@ -115,7 +115,9 @@ jobs:
           python3 - <<'PY'
           import urllib.request,json,time,pathlib,subprocess
           out=pathlib.Path('../reports')
-          deadline=time.monotonic()+9000
+          import os
+          hold=int(os.environ['HOLD_SECONDS'])
+          deadline=time.monotonic()+9000+hold
           peak=0; baseline=None; passed=False; stable_since=None; consecutive=0
           while time.monotonic()<deadline:
               try:
@@ -135,7 +137,7 @@ jobs:
                           baseline=None; consecutive=0
                       else:
                           consecutive+=1
-                          if consecutive>=7 and time.monotonic()-stable_since>=72 and all(s.get('messages_sent',0)>b.get('messages_sent',0) for s,b in zip(samples,baseline)):
+                          if consecutive>=7 and time.monotonic()-stable_since>=hold and all(s.get('messages_sent',0)>b.get('messages_sent',0) for s,b in zip(samples,baseline)):
                               passed=True; break
               except Exception as e:
                   print('status unavailable:',str(e),flush=True); baseline=None; consecutive=0
@@ -143,7 +145,7 @@ jobs:
                   try: subprocess.run(['docker','stats','--no-stream','--format','{{json .}}'],stdout=f,timeout=15,check=False)
                   except subprocess.TimeoutExpired: pass
               time.sleep(10)
-          (out/'result.json').write_text(json.dumps({'target':100000,'peak_sampled_active':peak,'passed':passed,'driver_count':2,'server_nodes':1,'criterion':'both drivers each hold 50000 sampled active for >=72s, nonzero traffic and no additional send/recv errors per driver'},indent=2))
+          (out/'result.json').write_text(json.dumps({'target':100000,'peak_sampled_active':peak,'passed':passed,'hold_seconds':hold,'driver_count':2,'server_nodes':1,'criterion':'both drivers each hold 50000 sampled active for configured hold, nonzero traffic and no additional send/recv errors per driver'},indent=2))
           if not passed: raise SystemExit('connection target not demonstrated')
           PY
       - name: Capture evidence and cleanup
