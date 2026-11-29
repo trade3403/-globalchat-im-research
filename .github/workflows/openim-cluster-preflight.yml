@@ -1,4 +1,4 @@
-name: Phase 8B OpenIM sequential three-instance cross-node preflight
+name: Phase 8C OpenIM three-instance 1000 connections
 on:
   push:
     branches: [main]
@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        clients: [30]
+        clients: [1000]
     steps:
       - uses: actions/checkout@v4
         with:
