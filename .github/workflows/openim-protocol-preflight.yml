@@ -1,4 +1,4 @@
-name: Phase 8H OpenIM single-process 100k multi-source trial
+name: Phase 8I OpenIM single-process 80k multi-source and 100k smaller batch
 on:
   push:
     branches: [main]
@@ -15,7 +15,8 @@ jobs:
       max-parallel: 2
       matrix:
         include:
-          - {clients: 100000, batch: 25}
+          - {clients: 80000, batch: 10}
+          - {clients: 100000, batch: 10}
     steps:
       - uses: actions/checkout@v4
         with:
