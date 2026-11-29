@@ -1,4 +1,4 @@
-name: Phase 8D WuKongIM single-node 50k
+name: Phase 8F WuKongIM single-node 60k and 50k one-hour soak
 on:
   push:
     branches: [main]
@@ -10,13 +10,14 @@ permissions:
 jobs:
   attempt:
     runs-on: ubuntu-latest
-    timeout-minutes: 110
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       max-parallel: 3
       matrix:
         include:
-          - {name: wukong, repo: WuKongIM/WuKongIM, rev: 21d905a328bb7141167bc6dbe20fdb65588e0420, clients: 50000}
+          - {name: wukong, repo: WuKongIM/WuKongIM, rev: 21d905a328bb7141167bc6dbe20fdb65588e0420, clients: 60000, hold_seconds: 72}
+          - {name: wukong, repo: WuKongIM/WuKongIM, rev: 21d905a328bb7141167bc6dbe20fdb65588e0420, clients: 50000, hold_seconds: 3600}
 
 
     steps:
@@ -55,6 +56,7 @@ jobs:
         working-directory: upstream
         env:
           WK_SIM_USERS: '${{ matrix.clients }}'
+          HOLD_SECONDS: '${{ matrix.hold_seconds }}'
           WK_SIM_PERSON_CHANNELS: '5'
           WK_SIM_GROUP_CHANNELS: '2'
           WK_SIM_GROUP_MEMBERS: '10'
@@ -107,7 +109,8 @@ jobs:
           python3 - <<'PY'
           import urllib.request,json,time,pathlib,subprocess,os
           out=pathlib.Path('../reports')
-          deadline=time.monotonic()+4500
+          hold=int(os.environ['HOLD_SECONDS'])
+          deadline=time.monotonic()+4500+hold
           target=int(os.environ['WK_SIM_USERS'])
           peak=0; consecutive=0; baseline=None; passed=False
           while time.monotonic()<deadline:
@@ -118,9 +121,12 @@ jobs:
                   active=int(s.get('active_users',0)); peak=max(peak,active)
                   print('active',active,'peak',peak,'state',s.get('state'),'error',s.get('last_error',''),flush=True)
                   if s.get('state')=='running' and active>=target:
-                      if consecutive==0: baseline=s
+                      if consecutive==0: baseline=s; stable_since=time.monotonic()
                       consecutive+=1
-                      if consecutive>=7 and s.get('messages_sent',0)>baseline.get('messages_sent',0) and s.get('send_errors',0)==baseline.get('send_errors',0) and s.get('recv_errors',0)==baseline.get('recv_errors',0):
+                      if s.get('send_errors',0)!=baseline.get('send_errors',0) or s.get('recv_errors',0)!=baseline.get('recv_errors',0):
+                          consecutive=0; baseline=None
+                          continue
+                      if consecutive>=7 and time.monotonic()-stable_since>=hold and s.get('messages_sent',0)>baseline.get('messages_sent',0):
                           passed=True; break
                   else: consecutive=0
               except Exception as e:
@@ -129,7 +135,7 @@ jobs:
                   try: subprocess.run(['docker','stats','--no-stream','--format','{{json .}}'],stdout=f,timeout=12,check=False)
                   except subprocess.TimeoutExpired: pass
               time.sleep(10)
-          (out/'result.json').write_text(json.dumps({'target':target,'peak_sampled_active':peak,'passed':passed,'criterion':'7 consecutive samples with target active users and nonzero successful traffic, no additional send/receive errors; simulator sampled verification, token mode bench_api'},indent=2))
+          (out/'result.json').write_text(json.dumps({'target':target,'peak_sampled_active':peak,'passed':passed,'hold_seconds':hold,'criterion':'target active sampled throughout hold with nonzero successful traffic and no additional send/receive errors; simulator sampled verification, token mode bench_api'},indent=2))
           if not passed: raise SystemExit('connection target not demonstrated')
           PY
       - name: Capture evidence and cleanup
