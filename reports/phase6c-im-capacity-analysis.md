@@ -355,3 +355,21 @@ GitHub Actions 两组运行均已完成，总体 failure，悟空 IM 子任务 s
 - [Phase 8B OpenIM sequential three-instance cross-node preflight / 46206972488](https://github.com/trade3403/-globalchat-im-research/actions/runs/46206972488)：查询时 in_progress。
 
 本轮新增测试未获得新的容量通过证据前不计入成绩。正式产品仓库未修改。
+
+
+## 16. Phase 8B 实测结果（2026-11-29）
+
+五个工作流均 completed/success，以下为实际 job 日志，非目标配置。
+
+| 产品与拓扑 | 目标 | 实测 |
+|---|---:|---|
+| WuKongIM 三逻辑节点 | 100000 | 连续7次 active=100000，01:38:22–01:39:34 UTC，约72秒，真实鉴权及原流量/无新增收发错误断言通过 |
+| WuKongIM 单节点单副本 | 10000 | 连续7次 active=10000，00:47:11–00:48:23 UTC，约72秒，原断言通过 |
+| JuggleIM 社区单节点 | 30000 | 30000/30000 成功连接，连接P95=13.63ms；2399 ACK成功、0失败、2399投递回调，39.98/s，ACK P95/P99=3.27/5.14ms，接收P95/P99=8.03/41.02ms |
+| OpenIM 单进程 | 10000 | 10000鉴权连接、最小采样在线10000，2384 REST成功、2384唯一实时目标推送，0失败、0重复、0意外断开；连接P95=36.455ms，REST到推送P99=121.238ms，Pong 83902 |
+| OpenIM 三 standalone 实例 | 30 | 每实例10个真实在线，共30；2397 REST成功、2397唯一实时目标推送，0失败、0重复、0意外断开；连接P95=7.276ms，REST到推送P99=93.52ms，Pong 240 |
+
+- [WuKongIM 100k job](https://github.com/trade3403/-globalchat-im-research/actions/runs/46207000138/job/141171876464)，artifact 15290182528；[单节点10k job](https://github.com/trade3403/-globalchat-im-research/actions/runs/46207003898/job/141171888347)，artifact 15287893582。三节点同一Runner共享资源；模拟器 sampled 接收验证、短时低负载，不等于全量唯一消息核验、单机10万、长期稳定或容量极限。
+- [JuggleIM 30k job](https://github.com/trade3403/-globalchat-im-research/actions/runs/46207007546/job/141171900623)，artifact 15288197849。直连 Docker bridge，60s、约40条/s私聊；成功连接数与回调数不能独立证明全程同时在线或每条唯一投递；本轮延迟显著低于12k试验，不能据此推断容量越大越快。
+- [OpenIM 单进程10k job](https://github.com/trade3403/-globalchat-im-research/actions/runs/46207009918/job/141171908990)，artifact 15288695558；[三实例 job](https://github.com/trade3403/-globalchat-im-research/actions/runs/46206972488/job/141171787787)，artifact 15288670571。顺序启动解决本轮共享 MinIO 初始化冲突，三个不同 API/WS 端口实际就绪，分配按用户ID取模，发送入口与接收 WS 在不同实例。仍为共享 Redis/MongoDB/MinIO 的 standalone 拓扑，不是完整分布式依赖 HA；REST 发布不等于原生客户端 ACK。历史只核对实时缺项，当前无缺项，不代表已全量审计持久化。
+- 下一步推进单节点阶梯及多实例拓扑、统一负载、逐消息可靠性和长时间运行；不得把不同拓扑和口径拼成性能排名。GlobalChat 自研未参加本轮，无新增产品性能成绩。本轮未修改正式产品代码。
