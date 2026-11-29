@@ -1,4 +1,4 @@
-name: Phase 8 WuKongIM single-node preflight
+name: Phase 8B WuKongIM single-node 10k
 on:
   push:
     branches: [main]
@@ -16,7 +16,7 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - {name: wukong, repo: WuKongIM/WuKongIM, rev: 21d905a328bb7141167bc6dbe20fdb65588e0420, clients: 1000}
+          - {name: wukong, repo: WuKongIM/WuKongIM, rev: 21d905a328bb7141167bc6dbe20fdb65588e0420, clients: 10000}
 
 
     steps:
@@ -107,7 +107,7 @@ jobs:
           python3 - <<'PY'
           import urllib.request,json,time,pathlib,subprocess,os
           out=pathlib.Path('../reports')
-          deadline=time.monotonic()+900
+          deadline=time.monotonic()+1800
           target=int(os.environ['WK_SIM_USERS'])
           peak=0; consecutive=0; baseline=None; passed=False
           while time.monotonic()<deadline:
