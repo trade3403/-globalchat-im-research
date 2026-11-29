@@ -1,4 +1,4 @@
-name: Phase 8E OpenIM 50k heartbeat A-B diagnosis
+name: Phase 8F OpenIM 40k and 50k connection ramp diagnosis
 on:
   push:
     branches: [main]
@@ -14,8 +14,9 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        clients: [50000]
-        stagger: ['0', '1']
+        include:
+          - {clients: 40000, batch: 100}
+          - {clients: 50000, batch: 25}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -62,7 +63,8 @@ jobs:
         working-directory: upstream
         env:
           TARGET: '${{ matrix.clients }}'
-          STAGGER_PING: '${{ matrix.stagger }}'
+          CONNECT_BATCH: '${{ matrix.batch }}'
+          STAGGER_PING: '0'
         run: |
           set -euo pipefail
           sudo prlimit --pid $$ --nofile=262144:262144
@@ -90,6 +92,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: openim-preflight-${{ matrix.clients }}-stagger-${{ matrix.stagger }}
+          name: openim-preflight-${{ matrix.clients }}-batch-${{ matrix.batch }}
           path: reports/
           retention-days: 30
