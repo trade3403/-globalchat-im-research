@@ -494,3 +494,26 @@ Phase 8E：客户端 c005d06 增加读取/心跳写错误分类和可选错峰�
 - [Phase 8F OpenIM five-instance 30k connections](https://github.com/trade3403/-globalchat-im-research/actions/runs/46247798712)：查询时 completed / success。
 - [Phase 8F OpenIM three-instance 50k connections](https://github.com/trade3403/-globalchat-im-research/actions/runs/46247795313)：查询时 completed / failure。
 - [Phase 8F OpenIM 40k and 50k connection ramp diagnosis](https://github.com/trade3403/-globalchat-im-research/actions/runs/46247791448)：查询时 completed / success。
+
+
+## 21. Phase 8G 与一小时试验结果（2026-11-29）
+
+| 场景 | 结论 | 实际日志 |
+|---|---|---|
+| WuKongIM 单节点5万一小时 | PASS | 300次采样 active=50000，10:08:17–11:08:21 UTC，持续窗口约3605秒，原非零流量及无新增发送/接收错误断言通过 |
+| OpenIM 单进程5万/批次25复验 | PASS | 最小采样在线50000，2391/2391唯一实时推送，0失败/重复/掉线，建连P95 30.791ms，接收P99 119.160ms |
+| OpenIM 单进程6万/批次25 | PASS | 最小采样在线60000，2387/2387唯一实时推送，0失败/重复/掉线，建连P95 29.742ms，接收P99 127.452ms |
+| OpenIM 五实例5万/批次25 | PASS | 每实例10000，最小采样在线50000，2399/2399唯一实时推送，0失败/重复/掉线，接收P99 143.538ms |
+| OpenIM 三实例5万/批次25 | FAIL（启动） | 实例0和1就绪，实例2启动 API listen tcp 127.0.0.1:10022: bind: address already in use；没有进入客户端测试，不是容量失败 |
+
+证据：[悟空一小时](https://github.com/trade3403/-globalchat-im-research/actions/runs/46247802764/job/141298809839) artifact 15308216532；[OpenIM 5万复验](https://github.com/trade3403/-globalchat-im-research/actions/runs/46254321175/job/141319382831) artifact 15308060435；[单进程6万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46254321175/job/141319382658) artifact 15308025590；[五实例5万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46254330092/job/141319408396) artifact 15307034489；[三实例启动失败](https://github.com/trade3403/-globalchat-im-research/actions/runs/46254326160/job/141319396419) artifact 15307431240。
+
+悟空通过的是采样在线与非零流量/无新增错误稳定窗口，不是每条消息持久化、全程零断线或高负载24小时验收。OpenIM 5万同参数两轮成功，支持小批次建连方案，非服务端根因证明。三实例上轮真实容量失败仍未解决。新启动错误证据为端口冲突；临时端口分配只是待验证假设。
+
+### 21.1 Phase 8H 已提交（未验收）
+
+05e5db5 增加可选 SOURCE_IPS：Linux loopback 多源地址，默认路径不变；100k单进程使用3个源地址、批次25，不能等同跨主机压测。db31d78 / 3b7568d / 634bdb9 在独立Runner内保留既有临时端口预留并追加10001–10042，避免 fixture 监听端口被自动分配；三实例5万复测、五实例10万、单进程10万多源挑战。保留45秒读超时、零掉线和唯一实时推送验收。新多源实现尚未编译/实测，不宣称已成功。JuggleIM和悟空单节点10万多源实现仍待完成。GlobalChat、真正跨主机HA、高吞吐、24h/168h均尚未完成；本轮不改正式产品。
+
+- [Phase 8H OpenIM single-process 100k multi-source trial](https://github.com/trade3403/-globalchat-im-research/actions/runs/46266677863)：查询时 in_progress。
+- [Phase 8H OpenIM five-instance 100k connections](https://github.com/trade3403/-globalchat-im-research/actions/runs/46266673488)：查询时 in_progress。
+- [Phase 8H OpenIM three-instance 50k reserved-port repeat](https://github.com/trade3403/-globalchat-im-research/actions/runs/46266668723)：查询时 in_progress。
