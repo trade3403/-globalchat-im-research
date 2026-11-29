@@ -26,6 +26,7 @@ var httpClient = &http.Client{Timeout: 15*time.Second, Transport:&http.Transport
 var reportDir = os.Getenv("REPORTS")
 var nodes=1
 var connectBatch=100
+var measureSeconds=60
 var sourceIPs=1
 var staggerPing=false
 var nodeActive=make([]int,5)
@@ -169,6 +170,7 @@ func run() int {
  if raw:=os.Getenv("IM_NODES");raw!=""{nodes,e=strconv.Atoi(raw);if e!=nil||nodes<1||nodes>5||n<nodes{return 2}}
  if raw:=os.Getenv("CONNECT_BATCH");raw!=""{connectBatch,e=strconv.Atoi(raw);if e!=nil||connectBatch<1||connectBatch>100{return 2}}
  if raw:=os.Getenv("SOURCE_IPS");raw!=""{sourceIPs,e=strconv.Atoi(raw);if e!=nil||sourceIPs<1||sourceIPs>8{return 2}}
+ if raw:=os.Getenv("MEASURE_SECONDS");raw!=""{measureSeconds,e=strconv.Atoi(raw);if e!=nil||measureSeconds<60||measureSeconds>3600{return 2}}
  staggerPing=os.Getenv("STAGGER_PING")=="1"
  fmt.Println("connection batch",connectBatch,"stagger ping",staggerPing)
  b,e:=os.ReadFile("config/share.yml");if e!=nil{return 2}
@@ -196,7 +198,7 @@ func run() int {
  minActive:=startActive
  sentOK:=0;sentFailed:=0
  // REST publishes, actual authenticated WebSocket recipient push. Not native client-send ACK.
- end:=time.Now().Add(60*time.Second)
+ end:=time.Now().Add(time.Duration(measureSeconds)*time.Second)
  ticker:=time.NewTicker(25*time.Millisecond);defer ticker.Stop()
  for i:=0;time.Now().Before(end);i++{
   <-ticker.C
@@ -225,7 +227,7 @@ func run() int {
  writeJSON("message-ledger.json",ledger)
  writeJSON("history-reconciliation.json",map[string]any{"missing_at_cutoff":missing,"found_in_recipient_history":found,"history_errors":historyErrors,"late_push_count":late})
  delivery:=make([]float64,0,len(received));for m,v:=range received{if acknowledged[m]{delivery=append(delivery,v)}}
- s["target"]=n;s["min_sampled_active"]=minActive;s["sent_rest_success"]=sentOK;s["sent_rest_failure"]=sentFailed;s["unique_recipient_push"]=observed;s["duplicate_push"]=cutoffDuplicates;s["history_recovered"]=historyRecovered;s["missing_from_history"]=len(missing)-historyRecovered;s["history_query_errors"]=len(historyErrors);s["late_push_count"]=late
+ s["measure_seconds"]=measureSeconds;s["target"]=n;s["min_sampled_active"]=minActive;s["sent_rest_success"]=sentOK;s["sent_rest_failure"]=sentFailed;s["unique_recipient_push"]=observed;s["duplicate_push"]=cutoffDuplicates;s["history_recovered"]=historyRecovered;s["missing_from_history"]=len(missing)-historyRecovered;s["history_query_errors"]=len(historyErrors);s["late_push_count"]=late
  s["connection_p95_ms"]=percentile(latencies,.95);s["rest_to_push_p99_ms"]=percentile(delivery,.99)
  pass:=minActive==int64(n)&&failed.Load()==0&&dropped.Load()==0&&sentOK>0&&sentFailed==0&&observed==sentOK&&cutoffDuplicates==0&&pongCount.Load()>=int64(n)
  s["source_ips"]=sourceIPs;s["connect_batch"]=connectBatch;s["stagger_ping"]=staggerPing;s["nodes"]=nodes;s["active_by_node"]=append([]int(nil),nodeActive[:nodes]...)
