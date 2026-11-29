@@ -1,4 +1,4 @@
-name: Phase 8D OpenIM three-instance 10k connections
+name: Phase 8E OpenIM three-instance 30k connections
 on:
   push:
     branches: [main]
@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        clients: [10000]
+        clients: [30000]
     steps:
       - uses: actions/checkout@v4
         with:
