@@ -1,4 +1,4 @@
-name: Phase 8I JuggleIM single-node 100k dual-bridge trial
+name: Phase 8J JuggleIM single-node 100k one-hour soak
 on:
   push:
     branches: [main]
@@ -10,7 +10,7 @@ permissions:
 jobs:
   attempt:
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       max-parallel: 3
@@ -57,7 +57,7 @@ jobs:
           BENCH_CLIENTS: '${{ matrix.clients }}'
           BENCH_RATE: '40'
           BENCH_WARMUP: '5s'
-          BENCH_DURATION: '60s'
+          BENCH_DURATION: '3600s'
           BENCH_DELIVERY_GRACE: '10s'
           BENCH_OUTPUT_DIR: '../reports'
         run: |
@@ -171,7 +171,7 @@ jobs:
           done) > ../reports/online-samples.txt 2>&1 &
           online_monitor=$!
           trap 'kill "$monitor" "$events" "$resource_monitor" "$online_monitor" 2>/dev/null || true' EXIT
-          timeout --signal=TERM --kill-after=30s 50m bash scripts/run-benchmark.sh private 2>&1 | tee ../reports/benchmark.log
+          timeout --signal=TERM --kill-after=30s 120m bash scripts/run-benchmark.sh private 2>&1 | tee ../reports/benchmark.log
           jq -e --argjson n "$BENCH_CLIENTS" '.connections.attempted==$n and .connections.succeeded==$n and .connections.failed==0 and .message_acknowledgements.succeeded>0 and .message_acknowledgements.failed==0 and .deliveries.succeeded>0 and .deliveries.failed==0' ../reports/*-private.json
           python3 - <<'PY'
           import pathlib,re,json
@@ -181,7 +181,7 @@ jobs:
           end=int(re.search(r'measurement_end_unix (\d+)',log)[1])
           samples=[tuple(map(int,l.split())) for l in (p/'online-samples.txt').read_text().splitlines() if re.fullmatch(r'\d+ \d+',l)]
           window=[(t,n) for t,n in samples if start<=t<=end]
-          ok=len(window)>=5 and window[0][0]-start<=15 and end-window[-1][0]<=15 and min(n for _,n in window)>=100000
+          ok=len(window)>=180 and window[0][0]-start<=15 and end-window[-1][0]<=15 and max((b[0]-a[0] for a,b in zip(window,window[1:])),default=999)<=20 and min(n for _,n in window)>=100000
           (p/'online-verification.json').write_text(json.dumps({'passed':ok,'measurement_start':start,'measurement_end':end,'samples':window},indent=2))
           if not ok: raise SystemExit('100000 simultaneous established server sockets not demonstrated')
           PY
