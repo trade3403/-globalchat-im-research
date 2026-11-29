@@ -433,3 +433,19 @@ Phase 8E：客户端 c005d06 增加读取/心跳写错误分类和可选错峰�
 - [Phase 8D OpenIM authenticated 50k connections](https://github.com/trade3403/-globalchat-im-research/actions/runs/46242966283)：查询时 completed / failure。
 - [Phase 8D JuggleIM isolated bridge 60k](https://github.com/trade3403/-globalchat-im-research/actions/runs/46242962266)：查询时 in_progress。
 - [Phase 8D WuKongIM single-node 50k](https://github.com/trade3403/-globalchat-im-research/actions/runs/46242958603)：查询时 in_progress。
+
+
+## 19. Phase 8D 剩余与 Phase 8E 全部实测（2026-11-29）
+
+| 场景 | 结论 | 实际日志 |
+|---|---|---|
+| WuKongIM 单节点5万 | PASS | 7次 active=50000，09:06:24–09:07:35 UTC，约71秒；原流量/鉴权/无新增收发错误断言通过 |
+| JuggleIM 单节点6万 | PASS | 60000/60000累计成功建连，连接P95 42.96ms，2398 ACK成功/0失败、2398回调，39.97/s，ACK P95/P99 8.92/15.40ms，接收P95/P99 18.48/26.45ms |
+| OpenIM 三实例3万 | PASS | 每实例10000，最小采样在线30000，2395/2395唯一实时推送，0失败/重复/掉线，P99 149.669ms |
+| OpenIM 五实例1万 | PASS | 每实例2000，最小采样在线10000，2396/2396唯一实时推送，0失败/重复/掉线，P99 109.918ms |
+| OpenIM 单进程5万 baseline | FAIL | 累计50000建连，49143在线，857次 read_timeout，2388/2388唯一实时推送，P99 124.67ms |
+| OpenIM 单进程5万 stagger | FAIL | 累计50000建连，44299在线，5701次 read_timeout、3次 ping_write_other，2394/2394唯一实时推送，P99 123.685ms |
+
+证据：[悟空5万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46242958603/job/141283668672) artifact 15303524508；[JuggleIM 6万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46242962266/job/141283679836) artifact 15303550121；[OpenIM 三实例3万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46243513406/job/141285390309) artifact 15303047760；[五实例1万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46243516815/job/141285401687) artifact 15303296567；[原参数](https://github.com/trade3403/-globalchat-im-research/actions/runs/46243509723/job/141285378703) artifact 15302723854；[错峰](https://github.com/trade3403/-globalchat-im-research/actions/runs/46243509723/job/141285378565) artifact 15303091638。
+
+结论：错误细分确认5万失败场景主要为客户端45秒读取期限超时，错峰心跳本轮未解决且掉线更多；不同Runner的基线掉线也从8332变为857，不能据此断定错峰导致退化，或断言服务端根因。三/五 standalone 实例同Runner共享依赖，不是完整HA。悟空短时采样及 JuggleIM累计连接/回调口径不等于独立全量在线、逐消息或长期稳定验证；OpenIM实时成功不等于所有历史持久化。GlobalChat尚未参与本轮。
