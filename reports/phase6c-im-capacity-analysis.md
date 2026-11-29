@@ -478,3 +478,19 @@ Phase 8E：客户端 c005d06 增加读取/心跳写错误分类和可选错峰�
 证据：[悟空单节点6万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46247802764/job/141298809522) artifact 15305334965；[OpenIM 单进程4万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46247791448/job/141298774197) artifact 15304593708；[单进程5万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46247791448/job/141298774053) artifact 15304778150；[三实例5万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46247795313/job/141298786127) artifact 15304424328；[五实例3万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46247798712/job/141298796079) artifact 15305151307。
 
 小批次25的5万单进程试验首次通过，保留45秒读超时和零掉线标准；需同条件复验，不证明所有失败由建连批次造成。三实例5万节点0掉线明显多于另两实例，注册和token API集中于节点0是待验证的负载不均假设，不是已证实根因。多实例为共享依赖的同Runner逻辑实例，不等于真正分布式HA。悟空 sampled短时指标和JuggleIM累计连接/回调口径不同，不直接排名。GlobalChat本轮未参测，正式产品未改动。
+
+
+### 20.1 Phase 8G 新任务（未验收）
+
+- 19708d0：OpenIM 单进程5万/批次25复验及6万/批次25挑战；保持原超时、零掉线、唯一推送条件。
+- 46c3975：OpenIM 三实例5万按批次25复测，不改变共享依赖及路由，用于验证建连负载假设。
+- fd53f60：OpenIM 五实例5万按批次25扩量。
+- 悟空5万一小时任务继续运行，未重复提交。悟空/JuggleIM 单节点6万已通过对应短时条件；单节点10万仍需多源IP压测端，尚未实施。统一高负载、五节点悟空、长期真实HA及GlobalChat自研比较仍待完成。
+
+- [Phase 8G OpenIM five-instance 50k connections](https://github.com/trade3403/-globalchat-im-research/actions/runs/46254330092)：查询时 in_progress。
+- [Phase 8G OpenIM three-instance 50k batch25 diagnosis](https://github.com/trade3403/-globalchat-im-research/actions/runs/46254326160)：查询时 in_progress。
+- [Phase 8G OpenIM 50k repeat and 60k single-process](https://github.com/trade3403/-globalchat-im-research/actions/runs/46254321175)：查询时 in_progress。
+- [Phase 8F WuKongIM single-node 60k and 50k one-hour soak](https://github.com/trade3403/-globalchat-im-research/actions/runs/46247802764)：查询时 in_progress。
+- [Phase 8F OpenIM five-instance 30k connections](https://github.com/trade3403/-globalchat-im-research/actions/runs/46247798712)：查询时 completed / success。
+- [Phase 8F OpenIM three-instance 50k connections](https://github.com/trade3403/-globalchat-im-research/actions/runs/46247795313)：查询时 completed / failure。
+- [Phase 8F OpenIM 40k and 50k connection ramp diagnosis](https://github.com/trade3403/-globalchat-im-research/actions/runs/46247791448)：查询时 completed / success。
