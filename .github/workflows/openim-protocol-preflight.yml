@@ -1,4 +1,4 @@
-name: Phase 8G OpenIM 50k repeat and 60k single-process
+name: Phase 8H OpenIM single-process 100k multi-source trial
 on:
   push:
     branches: [main]
@@ -15,8 +15,7 @@ jobs:
       max-parallel: 2
       matrix:
         include:
-          - {clients: 50000, batch: 25}
-          - {clients: 60000, batch: 25}
+          - {clients: 100000, batch: 25}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -33,6 +32,10 @@ jobs:
           lscpu > reports/cpu.txt
           free -m > reports/memory.txt
           sudo sysctl -w net.ipv4.ip_local_port_range="1024 65535"
+          # Preserve host reservations and exclude all fixture listeners from ephemeral allocation.
+          reserved="$(sysctl -n net.ipv4.ip_local_reserved_ports)"
+          sudo sysctl -w "net.ipv4.ip_local_reserved_ports=${reserved:+$reserved,}10001-10042"
+          sysctl net.ipv4.ip_local_reserved_ports >> reports/limits.txt
       - uses: actions/setup-go@v5
         with:
           go-version-file: upstream/go.mod
@@ -65,6 +68,7 @@ jobs:
           TARGET: '${{ matrix.clients }}'
           CONNECT_BATCH: '${{ matrix.batch }}'
           STAGGER_PING: '0'
+          SOURCE_IPS: '3'
         run: |
           set -euo pipefail
           sudo prlimit --pid $$ --nofile=262144:262144
