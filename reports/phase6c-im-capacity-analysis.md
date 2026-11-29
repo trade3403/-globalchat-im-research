@@ -449,3 +449,16 @@ Phase 8E：客户端 c005d06 增加读取/心跳写错误分类和可选错峰�
 证据：[悟空5万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46242958603/job/141283668672) artifact 15303524508；[JuggleIM 6万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46242962266/job/141283679836) artifact 15303550121；[OpenIM 三实例3万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46243513406/job/141285390309) artifact 15303047760；[五实例1万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46243516815/job/141285401687) artifact 15303296567；[原参数](https://github.com/trade3403/-globalchat-im-research/actions/runs/46243509723/job/141285378703) artifact 15302723854；[错峰](https://github.com/trade3403/-globalchat-im-research/actions/runs/46243509723/job/141285378565) artifact 15303091638。
 
 结论：错误细分确认5万失败场景主要为客户端45秒读取期限超时，错峰心跳本轮未解决且掉线更多；不同Runner的基线掉线也从8332变为857，不能据此断定错峰导致退化，或断言服务端根因。三/五 standalone 实例同Runner共享依赖，不是完整HA。悟空短时采样及 JuggleIM累计连接/回调口径不等于独立全量在线、逐消息或长期稳定验证；OpenIM实时成功不等于所有历史持久化。GlobalChat尚未参与本轮。
+
+
+### 19.1 Phase 8F 已提交的新试验（未验收）
+
+- e0f5aa7：OpenIM 单进程4万（原批次100）与5万（批次25）；均关闭错峰、保留45秒读超时、10秒心跳、零异常断开和唯一实时推送断言。用于定位扩量及建连阶段负载，不是同容量严格A/B，仍需重复及同负载复测。
+- 1a9b051、5ea7e7e：OpenIM 三实例5万与五实例3万，仍为单Runner共享依赖的 standalone 实例。
+- a6e8053：悟空单节点6万短时试验、5万持续3600秒采样保活试验；维持原认证和消息负载，活跃数低于目标/采样失败/新增收发错误时重新计稳定窗口。只验证满足窗口条件，不等于连续无故障的全部运行时间，不等于逐消息持久化验收。
+- JuggleIM 6万已经通过累计建连测试；下一档单节点10万需设计多源地址及账号分片、同步窗口、全局在线断言，不再直接提高单源连接数；本轮未启动新JuggleIM试验。悟空五节点、真实独立主机HA、高吞吐和GlobalChat对照仍未完成。
+
+- [Phase 8F WuKongIM single-node 60k and 50k one-hour soak](https://github.com/trade3403/-globalchat-im-research/actions/runs/46247802764)：查询时 in_progress。
+- [Phase 8F OpenIM five-instance 30k connections](https://github.com/trade3403/-globalchat-im-research/actions/runs/46247798712)：查询时 in_progress。
+- [Phase 8F OpenIM three-instance 50k connections](https://github.com/trade3403/-globalchat-im-research/actions/runs/46247795313)：查询时 in_progress。
+- [Phase 8F OpenIM 40k and 50k connection ramp diagnosis](https://github.com/trade3403/-globalchat-im-research/actions/runs/46247791448)：查询时 in_progress。
