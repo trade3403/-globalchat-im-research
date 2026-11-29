@@ -373,3 +373,13 @@ GitHub Actions 两组运行均已完成，总体 failure，悟空 IM 子任务 s
 - [JuggleIM 30k job](https://github.com/trade3403/-globalchat-im-research/actions/runs/46207007546/job/141171900623)，artifact 15288197849。直连 Docker bridge，60s、约40条/s私聊；成功连接数与回调数不能独立证明全程同时在线或每条唯一投递；本轮延迟显著低于12k试验，不能据此推断容量越大越快。
 - [OpenIM 单进程10k job](https://github.com/trade3403/-globalchat-im-research/actions/runs/46207009918/job/141171908990)，artifact 15288695558；[三实例 job](https://github.com/trade3403/-globalchat-im-research/actions/runs/46206972488/job/141171787787)，artifact 15288670571。顺序启动解决本轮共享 MinIO 初始化冲突，三个不同 API/WS 端口实际就绪，分配按用户ID取模，发送入口与接收 WS 在不同实例。仍为共享 Redis/MongoDB/MinIO 的 standalone 拓扑，不是完整分布式依赖 HA；REST 发布不等于原生客户端 ACK。历史只核对实时缺项，当前无缺项，不代表已全量审计持久化。
 - 下一步推进单节点阶梯及多实例拓扑、统一负载、逐消息可靠性和长时间运行；不得把不同拓扑和口径拼成性能排名。GlobalChat 自研未参加本轮，无新增产品性能成绩。本轮未修改正式产品代码。
+
+
+### 16.1 Phase 8C 下一档（已提交，未验收）
+
+悟空单节点3万（eef9a15）、JuggleIM桥接单节点5万（ff80c04）、OpenIM单进程3万（7b1d243）、三实例1000（0390510）、五实例50（25c9f97）。五实例为功能预检，每实例10客户端；保留顺序启动及真实跨实例消息断言。悟空三节点10万已通过，不重复该档；五节点悟空工作流及长时负载仍待设计。JuggleIM专业版集群授权未取得。
+- [Phase 8C OpenIM five-instance cross-node preflight](https://github.com/trade3403/-globalchat-im-research/actions/runs/46231557900)：查询时 in_progress。
+- [Phase 8C OpenIM three-instance 1000 connections](https://github.com/trade3403/-globalchat-im-research/actions/runs/46231544237)：查询时 in_progress。
+- [Phase 8C OpenIM authenticated 30k connections](https://github.com/trade3403/-globalchat-im-research/actions/runs/46231539761)：查询时 in_progress。
+- [Phase 8C JuggleIM isolated bridge 50k](https://github.com/trade3403/-globalchat-im-research/actions/runs/46231536291)：查询时 in_progress。
+- [Phase 8C WuKongIM single-node 30k](https://github.com/trade3403/-globalchat-im-research/actions/runs/46231532259)：查询时 in_progress。
