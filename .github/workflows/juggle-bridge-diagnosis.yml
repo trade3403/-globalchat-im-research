@@ -1,4 +1,4 @@
-name: Phase 8C JuggleIM isolated bridge 50k
+name: Phase 8D JuggleIM isolated bridge 60k
 on:
   push:
     branches: [main]
@@ -17,7 +17,7 @@ jobs:
       matrix:
         include:
 
-          - {name: juggle, repo: juggleim/im-server, rev: 0a47433c1aed6f08b48a3bfcf6b80dfe0a55a6c4, clients: 50000}
+          - {name: juggle, repo: juggleim/im-server, rev: 0a47433c1aed6f08b48a3bfcf6b80dfe0a55a6c4, clients: 60000}
 
     steps:
       - name: Fetch pinned source and record limits
