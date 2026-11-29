@@ -1,4 +1,4 @@
-name: Phase 8C WuKongIM single-node 30k
+name: Phase 8D WuKongIM single-node 50k
 on:
   push:
     branches: [main]
@@ -10,13 +10,13 @@ permissions:
 jobs:
   attempt:
     runs-on: ubuntu-latest
-    timeout-minutes: 80
+    timeout-minutes: 110
     strategy:
       fail-fast: false
       max-parallel: 3
       matrix:
         include:
-          - {name: wukong, repo: WuKongIM/WuKongIM, rev: 21d905a328bb7141167bc6dbe20fdb65588e0420, clients: 30000}
+          - {name: wukong, repo: WuKongIM/WuKongIM, rev: 21d905a328bb7141167bc6dbe20fdb65588e0420, clients: 50000}
 
 
     steps:
@@ -107,7 +107,7 @@ jobs:
           python3 - <<'PY'
           import urllib.request,json,time,pathlib,subprocess,os
           out=pathlib.Path('../reports')
-          deadline=time.monotonic()+3000
+          deadline=time.monotonic()+4500
           target=int(os.environ['WK_SIM_USERS'])
           peak=0; consecutive=0; baseline=None; passed=False
           while time.monotonic()<deadline:
