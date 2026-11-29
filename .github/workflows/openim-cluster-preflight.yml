@@ -1,4 +1,4 @@
-name: Phase 8G OpenIM three-instance 50k batch25 diagnosis
+name: Phase 8H OpenIM three-instance 50k reserved-port repeat
 on:
   push:
     branches: [main]
@@ -31,6 +31,10 @@ jobs:
           lscpu > reports/cpu.txt
           free -m > reports/memory.txt
           sudo sysctl -w net.ipv4.ip_local_port_range="1024 65535"
+          # Preserve host reservations and exclude all fixture listeners from ephemeral allocation.
+          reserved="$(sysctl -n net.ipv4.ip_local_reserved_ports)"
+          sudo sysctl -w "net.ipv4.ip_local_reserved_ports=${reserved:+$reserved,}10001-10042"
+          sysctl net.ipv4.ip_local_reserved_ports >> reports/limits.txt
       - uses: actions/setup-go@v5
         with:
           go-version-file: upstream/go.mod
