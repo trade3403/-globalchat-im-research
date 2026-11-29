@@ -1,4 +1,4 @@
-name: Phase 8F OpenIM 40k and 50k connection ramp diagnosis
+name: Phase 8G OpenIM 50k repeat and 60k single-process
 on:
   push:
     branches: [main]
@@ -15,8 +15,8 @@ jobs:
       max-parallel: 2
       matrix:
         include:
-          - {clients: 40000, batch: 100}
           - {clients: 50000, batch: 25}
+          - {clients: 60000, batch: 25}
     steps:
       - uses: actions/checkout@v4
         with:
