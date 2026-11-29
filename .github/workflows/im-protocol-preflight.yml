@@ -1,4 +1,4 @@
-name: Phase 6G WuKongIM 50k and JuggleIM direct-network diagnosis
+name: Phase 8B WuKongIM three-node 100k capacity trial
 on:
   push:
     branches: [main]
@@ -10,14 +10,14 @@ permissions:
 jobs:
   attempt:
     runs-on: ubuntu-latest
-    timeout-minutes: 80
+    timeout-minutes: 130
     strategy:
       fail-fast: false
       max-parallel: 3
       matrix:
         include:
-          - {name: wukong, repo: WuKongIM/WuKongIM, rev: 21d905a328bb7141167bc6dbe20fdb65588e0420, clients: 50000}
-          - {name: juggle, repo: juggleim/im-server, rev: 0a47433c1aed6f08b48a3bfcf6b80dfe0a55a6c4, clients: 12000}
+          - {name: wukong, repo: WuKongIM/WuKongIM, rev: 21d905a328bb7141167bc6dbe20fdb65588e0420, clients: 100000}
+
 
     steps:
       - name: Fetch pinned source and record limits
@@ -91,7 +91,7 @@ jobs:
           python3 - <<'PY'
           import urllib.request,json,time,pathlib,subprocess,os
           out=pathlib.Path('../reports')
-          deadline=time.monotonic()+3000
+          deadline=time.monotonic()+6000
           target=int(os.environ['WK_SIM_USERS'])
           peak=0; consecutive=0; baseline=None; passed=False
           while time.monotonic()<deadline:
