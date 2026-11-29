@@ -326,3 +326,32 @@ GitHub Actions 两组运行均已完成，总体 failure，悟空 IM 子任务 s
 - JuggleIM 桥接对照：[job 140986657763](https://github.com/trade3403/-globalchat-im-research/actions/runs/46147500452/job/140986657763) failure；上游压测程序拒绝非loopback地址，未进入有效连接阶段，不是容量失败。新工作流提交 `8da9196`，显式启用隔离环境的非loopback许可。
 - 悟空 IM 50000 子任务 [job 140986657508](https://github.com/trade3403/-globalchat-im-research/actions/runs/46147500452/job/140986657508) 查询时 in_progress，待结果。
 - 用户要求补齐部署拓扑：新增 [Phase 8 单节点与集群公平对照](phase8-im-topology-comparison.md) 及独立预检工作流，不覆盖正在运行的容量任务。正式产品仓库未修改。
+
+
+## 15. Phase 6G / Phase 8 实测结果（2026-11-29 核查）
+
+| 产品及拓扑 | 目标 | 实际结果 | 判定 |
+|---|---:|---|---|
+| WuKongIM 三逻辑节点 | 50000 | 连续7次 active=50000，13:36:13–13:37:26 UTC，约72秒，真实鉴权、有效流量且无新增收发错误的原断言通过 | 通过 |
+| WuKongIM 单节点单副本 | 1000 | 连续7次 active=1000，13:14:07–13:15:19 UTC，约72秒，原断言通过 | 通过 |
+| JuggleIM 社区单节点 | 12000 | 12000/12000 成功连接，P95 10.03ms；2399 ACK 成功/0失败，2399投递回调，39.98/s | 通过 |
+| OpenIM 三 standalone 实例 | 30 | 共享 MinIO 初始化并发冲突，进程0和2退出，未进入有效鉴权/消息测量 | 启动失败 |
+
+- [悟空5万 job 140986657508](https://github.com/trade3403/-globalchat-im-research/actions/runs/46147500452/job/140986657508)，[单节点 job 140987974687](https://github.com/trade3403/-globalchat-im-research/actions/runs/46147935753/job/140987974687)。同机 Runner 共享资源、抽样消息验收、短时连接采样；不能外推单机5万或长时稳定性。
+- [JuggleIM job 140988059445](https://github.com/trade3403/-globalchat-im-research/actions/runs/46147962734/job/140988059445)。Docker桥接直连加合法隔离测试 opt-in 后，突破约10900异常；ACK P95/P99=41.83/260.93ms，接收P95/P99=129.41/355.73ms，明显高于历史万人低负载样本，不能直接归因于规模或代理。结果支持宿主机端口转发路径相关假设，未独立证实根因。累计成功连接及回调数并非独立持续同时在线/全量唯一投递证明。
+- [OpenIM job 140987930227](https://github.com/trade3403/-globalchat-im-research/actions/runs/46147921354/job/140987930227)，已读取 artifact 15264088179 内 server-0.log/server-2.log：均报告创建已存在且由自身拥有的 bucket 失败。server-1.log 为 signal terminated。证明本轮启动阻断与共享对象存储并发初始化有关；未验证三实例容量或跨节点推送。改为逐实例等待 API/WS 监听后再启动下一实例，不屏蔽上游错误。
+
+### 15.1 Phase 8B 扩量及修复（待验收）
+
+- 悟空三节点100000：提交 1abe703，准备/采样期限6000秒，job 130分钟；共享 Runner 端口、内存、CPU 或磁盘仍可能限制结果。
+- 悟空单节点10000：提交 8524243。
+- JuggleIM 单节点直连30000：提交 a0594ba。
+- OpenIM 单进程10000：提交 d137feb。
+- OpenIM 三实例顺序启动复测30客户端：提交 d43e4a7，修复假设待验收；五节点尚未开始。
+- [Phase 8B OpenIM authenticated 10k connections / 46207009918](https://github.com/trade3403/-globalchat-im-research/actions/runs/46207009918)：查询时 in_progress。
+- [Phase 8B JuggleIM isolated bridge 30k / 46207007546](https://github.com/trade3403/-globalchat-im-research/actions/runs/46207007546)：查询时 in_progress。
+- [Phase 8B WuKongIM single-node 10k / 46207003898](https://github.com/trade3403/-globalchat-im-research/actions/runs/46207003898)：查询时 in_progress。
+- [Phase 8B WuKongIM three-node 100k capacity trial / 46207000138](https://github.com/trade3403/-globalchat-im-research/actions/runs/46207000138)：查询时 in_progress。
+- [Phase 8B OpenIM sequential three-instance cross-node preflight / 46206972488](https://github.com/trade3403/-globalchat-im-research/actions/runs/46206972488)：查询时 in_progress。
+
+本轮新增测试未获得新的容量通过证据前不计入成绩。正式产品仓库未修改。
