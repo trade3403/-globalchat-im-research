@@ -401,3 +401,13 @@ GitHub Actions 两组运行均已完成，总体 failure，悟空 IM 子任务 s
 - [JuggleIM 5万 job](https://github.com/trade3403/-globalchat-im-research/actions/runs/46231536291/job/141248211522) artifact 15298571782：桥接直连，60秒、约40条/s私聊；成功建连数与投递回调不等于独立持续在线/逐消息唯一交付验收。延迟低于此前档位，不据此推断规模与延迟因果。
 - [OpenIM 单进程3万 job](https://github.com/trade3403/-globalchat-im-research/actions/runs/46231539761/job/141248221140) artifact 15298581311；[三实例1000 job](https://github.com/trade3403/-globalchat-im-research/actions/runs/46231544237/job/141248233197) artifact 15298510800；[五实例50 job](https://github.com/trade3403/-globalchat-im-research/actions/runs/46231557900/job/141248273559) artifact 15297734454。三个场景均严格实时断言通过；无实时缺项，历史补拉未全量验证。多实例共享依赖，不是完整HA；REST发布非原生客户端ACK。
 - 当前三家不同负载和拓扑不能直接排名。GlobalChat未参加本轮，正式产品未修改。后续优先单节点5万/10万阶梯、三/五实例扩量与统一负载/长时/故障验收。
+
+
+### 17.1 Phase 8D 新一轮（已提交，未验收）
+
+悟空单节点5万（5e7286f）、JuggleIM桥接单节点6万（d35543c）、OpenIM单进程5万（d7ed60d）、三实例1万（ad7f5a5）、五实例1000（0d4ea8c）。JuggleIM 暂以6万验证单源地址到单目的地址/端口的连接边界；10万单节点需多源地址/负载端设计，避免把客户端临时端口耗尽当作服务器极限。保留原断言。五节点悟空、独立主机、统一高负载与长时/故障测试仍未完成。
+- [Phase 8D OpenIM five-instance 1000 connections](https://github.com/trade3403/-globalchat-im-research/actions/runs/46242975329)：查询时 in_progress。
+- [Phase 8D OpenIM three-instance 10k connections](https://github.com/trade3403/-globalchat-im-research/actions/runs/46242971701)：查询时 in_progress。
+- [Phase 8D OpenIM authenticated 50k connections](https://github.com/trade3403/-globalchat-im-research/actions/runs/46242966283)：查询时 in_progress。
+- [Phase 8D JuggleIM isolated bridge 60k](https://github.com/trade3403/-globalchat-im-research/actions/runs/46242962266)：查询时 in_progress。
+- [Phase 8D WuKongIM single-node 50k](https://github.com/trade3403/-globalchat-im-research/actions/runs/46242958603)：查询时 in_progress。
