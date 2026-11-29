@@ -1,4 +1,4 @@
-name: Phase 8G OpenIM five-instance 50k connections
+name: Phase 8H OpenIM five-instance 100k connections
 on:
   push:
     branches: [main]
@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        clients: [50000]
+        clients: [100000]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,6 +31,10 @@ jobs:
           lscpu > reports/cpu.txt
           free -m > reports/memory.txt
           sudo sysctl -w net.ipv4.ip_local_port_range="1024 65535"
+          # Preserve host reservations and exclude all fixture listeners from ephemeral allocation.
+          reserved="$(sysctl -n net.ipv4.ip_local_reserved_ports)"
+          sudo sysctl -w "net.ipv4.ip_local_reserved_ports=${reserved:+$reserved,}10001-10042"
+          sysctl net.ipv4.ip_local_reserved_ports >> reports/limits.txt
       - uses: actions/setup-go@v5
         with:
           go-version-file: upstream/go.mod
