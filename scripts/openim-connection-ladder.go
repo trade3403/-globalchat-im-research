@@ -26,6 +26,7 @@ var httpClient = &http.Client{Timeout: 15*time.Second, Transport:&http.Transport
 var reportDir = os.Getenv("REPORTS")
 var nodes=1
 var connectBatch=100
+var sourceIPs=1
 var staggerPing=false
 var nodeActive=make([]int,5)
 func nodeFor(id string) int {i,_:=strconv.Atoi(strings.TrimPrefix(id,"capacity"));return i%nodes}
@@ -82,6 +83,11 @@ func worker(id,admin string,done <-chan struct{}, ready *sync.WaitGroup, lifetim
  if e!=nil||token(d)==""{failed.Add(1);recordError("user_token");if failed.Load()<=3{fmt.Println("user token failed",e)};return}
  q:=url.Values{"sendID":{id},"token":{token(d)},"platformID":{"5"},"operationID":{id},"isBackground":{"false"},"isMsgResp":{"true"},"sdkType":{"js"}}
  dialer:=websocket.Dialer{HandshakeTimeout:15*time.Second}
+ if sourceIPs>1 {
+  i,_:=strconv.Atoi(strings.TrimPrefix(id,"capacity"))
+  local:=&net.Dialer{LocalAddr:&net.TCPAddr{IP:net.ParseIP(fmt.Sprintf("127.0.0.%d",2+i%sourceIPs))},Timeout:15*time.Second}
+  dialer.NetDialContext=local.DialContext
+ }
  begin:=time.Now()
  c,_,e:=dialer.Dial(fmt.Sprintf("ws://127.0.0.1:%d/?",10001+nodeFor(id)*10)+q.Encode(),nil)
  if e!=nil{failed.Add(1);recordError("websocket_dial");return}
@@ -162,6 +168,7 @@ func run() int {
  n,e:=strconv.Atoi(os.Getenv("TARGET"));if e!=nil||n<2{return 2}
  if raw:=os.Getenv("IM_NODES");raw!=""{nodes,e=strconv.Atoi(raw);if e!=nil||nodes<1||nodes>5||n<nodes{return 2}}
  if raw:=os.Getenv("CONNECT_BATCH");raw!=""{connectBatch,e=strconv.Atoi(raw);if e!=nil||connectBatch<1||connectBatch>100{return 2}}
+ if raw:=os.Getenv("SOURCE_IPS");raw!=""{sourceIPs,e=strconv.Atoi(raw);if e!=nil||sourceIPs<1||sourceIPs>8{return 2}}
  staggerPing=os.Getenv("STAGGER_PING")=="1"
  fmt.Println("connection batch",connectBatch,"stagger ping",staggerPing)
  b,e:=os.ReadFile("config/share.yml");if e!=nil{return 2}
@@ -221,7 +228,7 @@ func run() int {
  s["target"]=n;s["min_sampled_active"]=minActive;s["sent_rest_success"]=sentOK;s["sent_rest_failure"]=sentFailed;s["unique_recipient_push"]=observed;s["duplicate_push"]=cutoffDuplicates;s["history_recovered"]=historyRecovered;s["missing_from_history"]=len(missing)-historyRecovered;s["history_query_errors"]=len(historyErrors);s["late_push_count"]=late
  s["connection_p95_ms"]=percentile(latencies,.95);s["rest_to_push_p99_ms"]=percentile(delivery,.99)
  pass:=minActive==int64(n)&&failed.Load()==0&&dropped.Load()==0&&sentOK>0&&sentFailed==0&&observed==sentOK&&cutoffDuplicates==0&&pongCount.Load()>=int64(n)
- s["connect_batch"]=connectBatch;s["stagger_ping"]=staggerPing;s["nodes"]=nodes;s["active_by_node"]=append([]int(nil),nodeActive[:nodes]...)
+ s["source_ips"]=sourceIPs;s["connect_batch"]=connectBatch;s["stagger_ping"]=staggerPing;s["nodes"]=nodes;s["active_by_node"]=append([]int(nil),nodeActive[:nodes]...)
  for i:=0;i<nodes;i++{expected:=(n+nodes-1-i)/nodes;if nodeActive[i]!=expected{pass=false}}
  s["passed"]=pass;mu.Unlock()
  writeJSON("result.json",s);out,_:=json.Marshal(s);fmt.Println(string(out))
