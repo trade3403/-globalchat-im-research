@@ -1,4 +1,4 @@
-name: Phase 8B OpenIM authenticated 10k connections
+name: Phase 8C OpenIM authenticated 30k connections
 on:
   push:
     branches: [main]
@@ -9,12 +9,12 @@ permissions:
 jobs:
   capacity:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       max-parallel: 2
       matrix:
-        clients: [10000]
+        clients: [30000]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -72,7 +72,7 @@ jobs:
           (while true; do date -u; free -m; ss -s; ps -p "$server" -o pid,rss,pcpu,nlwp; docker stats --no-stream --format '{{json .}}' || true; sleep 5; done) > "$REPORTS/resources.txt" 2>&1 &
           monitor=$!
           trap 'kill "$monitor" "$server" 2>/dev/null || true' EXIT
-          timeout --signal=TERM --kill-after=20s 25m "$RUNNER_TEMP/openim-capacity-client" | tee "$REPORTS/client.log"
+          timeout --signal=TERM --kill-after=20s 50m "$RUNNER_TEMP/openim-capacity-client" | tee "$REPORTS/client.log"
           jq -e '.passed == true' "$REPORTS/result.json"
       - name: Capture diagnostics and cleanup
         if: always()
