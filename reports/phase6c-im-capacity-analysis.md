@@ -517,3 +517,25 @@ Phase 8E：客户端 c005d06 增加读取/心跳写错误分类和可选错峰�
 - [Phase 8H OpenIM single-process 100k multi-source trial](https://github.com/trade3403/-globalchat-im-research/actions/runs/46266677863)：查询时 in_progress。
 - [Phase 8H OpenIM five-instance 100k connections](https://github.com/trade3403/-globalchat-im-research/actions/runs/46266673488)：查询时 in_progress。
 - [Phase 8H OpenIM three-instance 50k reserved-port repeat](https://github.com/trade3403/-globalchat-im-research/actions/runs/46266668723)：查询时 in_progress。
+
+
+## 22. Phase 8H 实测与 Phase 8I 单节点10万（2026-11-29）
+
+| 场景 | 结论 | 实际日志 |
+|---|---|---|
+| OpenIM 单进程10万，3源IP/批次25 | FAIL | 累计100000鉴权建连，测量开始47486，最终31136在线，68864次 read_timeout，2351/2351唯一实时推送，P99 181.169ms |
+| OpenIM 五实例10万 | PASS | 每实例20000，最小采样在线100000，2382/2382唯一实时推送，0失败/重复/掉线，连接P95 10.352ms，接收P99 136.817ms |
+| OpenIM 三实例5万 | PASS | 分布16667/16667/16666，最小采样在线50000，2385/2385唯一实时推送，0失败/重复/掉线，连接P95 7.827ms，接收P99 115.511ms |
+
+证据：[单进程10万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46266677863/job/141358092845) artifact 15312503504；[五实例10万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46266673488/job/141358078451) artifact 15312830510；[三实例5万](https://github.com/trade3403/-globalchat-im-research/actions/runs/46266668723/job/141358063596) artifact 15312413393。三实例端口预留后成功启动，批次25下完成原验收；单进程多源方案完成累计建连但未保持目标在线，不能判定服务端最终容量极限。多实例共享依赖及Runner资源非真正分布式HA。
+
+### 22.1 Phase 8I 三家统一挑战单节点10万（新方案，未验收）
+
+- 8a66ef1：悟空单节点仅启动 wk-node1，两个独立 Docker 压测容器各5万，分离用户/设备/消息前缀及状态端口，总原有5个人聊、2群聊流量配置拆为3+2、1+1；双端同时采样各5万且持续至少72秒、各有实际流量、无新增收发错误。新工作流尚未完成，不宣称已达到10万。
+- 7bd3be0：JuggleIM 单一 im-server 容器加入第二个隔离 bridge，原/新增两条目标地址连接池，按账号序号交替选路；保持真实鉴权及私聊流量，增加服务端网络命名空间9003端口已建立连接的独立采样，测量窗口至少5次样本且最小>=100000、两端采样时间差不超过15秒。新网络及补丁未验收，TCP established仅为采样传输层在线，不代替逐会话认证存活及逐消息唯一交付证明。
+- 1db621c：OpenIM 单进程8万/10万，3源IP、批次10，保持45秒读超时和零掉线等原验收；定位建连压力与容量区间，不能视为严格同负载跨产品排名。
+- 三家先前单节点最高通过均6万（JuggleIM累计建连口径）；当前仅悟空三节点、OpenIM五实例通过10万。GlobalChat自研、真正物理集群HA、高吞吐、24h/168h未完成，正式产品未改动。
+
+- [Phase 8I OpenIM single-process 80k multi-source and 100k smaller batch](https://github.com/trade3403/-globalchat-im-research/actions/runs/46270312829)：查询时 in_progress。
+- [Phase 8I JuggleIM single-node 100k dual-bridge trial](https://github.com/trade3403/-globalchat-im-research/actions/runs/46270291509)：查询时 in_progress。
+- [Phase 8I WuKongIM single-node 100k two-generator trial](https://github.com/trade3403/-globalchat-im-research/actions/runs/46270237775)：查询时 in_progress。
